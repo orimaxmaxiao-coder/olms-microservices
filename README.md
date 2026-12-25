@@ -1,3 +1,37 @@
+# OLMS 在线学习管理系统 · 1.1 版
+
+## 项目简介
+
+OLMS 是一个网页版在线学习管理系统，是宋卡王子大学（PSU）977-332 课程的期末项目，作者 Xiao Ma。
+
+- **老师**：管理课程、发布资料、布置作业和测验、评分、签到
+- **学生**：选课、交作业、做测验、签到、查看成绩单和 GPA
+- **管理员**：管理账号、审核付款凭证、导出报表、查看系统状态
+
+系统由 9 个微服务组成，每个服务有自己的 MySQL 数据库，服务之间通过 RabbitMQ 事件通信。前端使用 React，界面支持中文、英文和泰文。安装 Docker Desktop 后，一条命令就能启动：
+
+```bash
+docker compose up -d --build
+```
+
+然后在浏览器打开 http://localhost:8080 。
+
+![学生选课时的事件流程](docs/OLMS_1.1_EventFlow.png)
+
+## 项目文档
+
+| 文档 | 内容 |
+|---|---|
+| [项目概览](docs/OLMS_1.1_Overview.pdf) | 两页，介绍系统和架构 |
+| [需求规格说明书（SRS 1.0）](docs/OLMS_1.0_Requirements_SRS.pdf) | 项目的全部需求 |
+| [需求完成报告](docs/OLMS_1.1_RequirementsCompletionReport_EN.pdf)（[Word](docs/OLMS_1.1_RequirementsCompletionReport_EN.docx)） | 77 条需求的完成情况 |
+| [测试计划与报告](docs/OLMS_1.1_TestReport.pdf) | 129 个测试用例及结果 |
+| [使用说明](OLMS_1.1_HowToUse_使用说明.docx) | 启动、停止、重置和测试（中英双语） |
+
+以下是详细的英文说明。
+
+---
+
 # OLMS – Online Learning Management System · release 1.1
 
 OLMS is a web application where **teachers** run their classes, **students** study and hand in work,
@@ -195,4 +229,4 @@ The full test plan and results are in **OLMS_TestPlan_Report_v1.2.docx** (projec
 | 1.0 | 2026-11-23 | Nine services, all product use cases of the SRS (PUC-01 – PUC-05); 114 tests passed |
 | **1.1** | 2026-11-24 | Backward-compatible additions: payment-proof enrollment (FR-05), GPA warning and attendance reminder (G-02), PSU look (LAF-01), light / dark switch (LAF-03), English / Thai / Chinese (UH-03), report builder (MR-01), *Report issue* (MR-03), colourful admin dashboard; 7 new API tests and a 300-user load test – 129 tests passed |
 
-Every change is a Git commit (`git log`). Project documents (SRS, design, test report, CI register …) are in the Google Drive project library **OLMS_ProjectLibrary**.
+Every change is a Git commit (`git log`). The SRS, overview, test report and requirements report are in [`docs/`](docs/); the other project documents are in the Google Drive project library **OLMS_ProjectLibrary**.
