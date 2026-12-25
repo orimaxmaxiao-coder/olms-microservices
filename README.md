@@ -18,6 +18,8 @@ docker compose up -d --build
 
 ![学生选课时的事件流程](docs/OLMS_1.1_EventFlow.png)
 
+> **说明**：系统中的示例学生 Xiao Ma 和 Shine Bo Bo 都是虚构的演示角色，他们的成绩、签到和付款等数据也都是虚构的，仅用于演示和测试。
+
 ## 项目文档
 
 | 文档 | 内容 |
@@ -90,6 +92,8 @@ To stop: `stop-microservices.bat` (data is kept). To go back to the clean sample
 | Teacher | `Liu` | `1234567890` |
 | Student | `Xiao Ma` | `6730613037` |
 | Student | `Shine Bo Bo` | `6730613035` (has a D grade, so she sees the GPA warning) |
+
+> **Note:** the sample students Xiao Ma and Shine Bo Bo are fictional demo characters. Their grades, attendance and payments are made up for demonstration and testing only.
 
 Use a separate browser window (or a private window) for each account – the login is stored per browser.
 
