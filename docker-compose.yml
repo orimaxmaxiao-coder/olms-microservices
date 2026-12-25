@@ -1,0 +1,252 @@
+# OLMS microservices: 9 services, each with its OWN MySQL database, talking through RabbitMQ.
+# Start:  docker compose up -d --build      Website: http://localhost:8080
+# RabbitMQ dashboard: http://localhost:15672  (guest / guest)
+
+x-mysql-health: &mysql-health
+  test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-prootpass"]
+  interval: 5s
+  timeout: 5s
+  retries: 30
+
+x-service-env: &service-env
+  DB_USER: root
+  DB_PASSWORD: rootpass
+  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+  JWT_SECRET: olms_microservice_secret
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports:
+      - "15672:15672"          # management UI
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  # ---------- databases (one per service) ----------
+  auth-db:
+    image: mysql:8.4
+    environment: { MYSQL_ROOT_PASSWORD: rootpass, MYSQL_DATABASE: auth_db }
+    volumes: [auth-db-data:/var/lib/mysql]
+    healthcheck: *mysql-health
+
+  course-db:
+    image: mysql:8.4
+    environment: { MYSQL_ROOT_PASSWORD: rootpass, MYSQL_DATABASE: course_db }
+    volumes: [course-db-data:/var/lib/mysql]
+    healthcheck: *mysql-health
+
+  assignment-db:
+    image: mysql:8.4
+    environment: { MYSQL_ROOT_PASSWORD: rootpass, MYSQL_DATABASE: assignment_db }
+    volumes: [assignment-db-data:/var/lib/mysql]
+    healthcheck: *mysql-health
+
+  quiz-db:                         # NEW
+    image: mysql:8.4
+    environment: { MYSQL_ROOT_PASSWORD: rootpass, MYSQL_DATABASE: quiz_db }
+    volumes: [quiz-db-data:/var/lib/mysql]
+    healthcheck: *mysql-health
+
+  forum-db:                        # NEW
+    image: mysql:8.4
+    environment: { MYSQL_ROOT_PASSWORD: rootpass, MYSQL_DATABASE: forum_db }
+    volumes: [forum-db-data:/var/lib/mysql]
+    healthcheck: *mysql-health
+
+  message-db:                      # NEW
+    image: mysql:8.4
+    environment: { MYSQL_ROOT_PASSWORD: rootpass, MYSQL_DATABASE: message_db }
+    volumes: [message-db-data:/var/lib/mysql]
+    healthcheck: *mysql-health
+
+  attendance-db:                   # NEW
+    image: mysql:8.4
+    environment: { MYSQL_ROOT_PASSWORD: rootpass, MYSQL_DATABASE: attendance_db }
+    volumes: [attendance-db-data:/var/lib/mysql]
+    healthcheck: *mysql-health
+
+  audit-db:                        # NEW
+    image: mysql:8.4
+    environment: { MYSQL_ROOT_PASSWORD: rootpass, MYSQL_DATABASE: audit_db }
+    volumes: [audit-db-data:/var/lib/mysql]
+    healthcheck: *mysql-health
+
+  notification-db:                 # NEW
+    image: mysql:8.4
+    environment: { MYSQL_ROOT_PASSWORD: rootpass, MYSQL_DATABASE: notification_db }
+    volumes: [notification-db-data:/var/lib/mysql]
+    healthcheck: *mysql-health
+
+  # ---------- services ----------
+  auth-service:
+    build: ./auth-service
+    environment:
+      <<: *service-env
+      DB_HOST: auth-db
+      DB_NAME: auth_db
+      PORT: "4001"
+    depends_on:
+      auth-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    restart: on-failure
+
+  course-service:
+    build: ./course-service
+    environment:
+      <<: *service-env
+      DB_HOST: course-db
+      DB_NAME: course_db
+      PORT: "4002"
+    volumes: [course-files:/app/uploads]     # NEW: course materials
+    depends_on:
+      course-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    restart: on-failure
+
+  assignment-service:
+    build: ./assignment-service
+    environment:
+      <<: *service-env
+      DB_HOST: assignment-db
+      DB_NAME: assignment_db
+      PORT: "4003"
+    volumes: [uploads:/app/uploads]
+    depends_on:
+      assignment-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    restart: on-failure
+
+  notification-service:            # NEW: turns events into 🔔 messages
+    build: ./notification-service
+    environment:
+      <<: *service-env
+      DB_HOST: notification-db
+      DB_NAME: notification_db
+      PORT: "4004"
+    depends_on:
+      notification-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    restart: on-failure
+
+  quiz-service:                    # NEW: online quizzes, graded automatically
+    build: ./quiz-service
+    environment:
+      <<: *service-env
+      DB_HOST: quiz-db
+      DB_NAME: quiz_db
+      PORT: "4005"
+    depends_on:
+      quiz-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    restart: on-failure
+
+  forum-service:                   # NEW: discussion board for every class
+    build: ./forum-service
+    environment:
+      <<: *service-env
+      DB_HOST: forum-db
+      DB_NAME: forum_db
+      PORT: "4009"
+    depends_on:
+      forum-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    restart: on-failure
+
+  message-service:                 # NEW: private messages between people who share a class
+    build: ./message-service
+    environment:
+      <<: *service-env
+      DB_HOST: message-db
+      DB_NAME: message_db
+      PORT: "4008"
+    depends_on:
+      message-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    restart: on-failure
+
+  attendance-service:              # NEW: in-class check-in with a 6-digit code
+    build: ./attendance-service
+    environment:
+      <<: *service-env
+      DB_HOST: attendance-db
+      DB_NAME: attendance_db
+      PORT: "4007"
+    depends_on:
+      attendance-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    restart: on-failure
+
+  audit-service:                   # NEW: event log (subscribes to every event) + system status
+    build: ./audit-service
+    environment:
+      <<: *service-env
+      DB_HOST: audit-db
+      DB_NAME: audit_db
+      PORT: "4006"
+      RABBITMQ_API: http://rabbitmq:15672/api
+    depends_on:
+      audit-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    restart: on-failure
+
+  # ---------- React frontend + nginx API gateway ----------
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on: [auth-service, course-service, assignment-service, notification-service, quiz-service, audit-service, attendance-service, message-service, forum-service]
+
+  # ---------- automated API tests (only runs with: docker compose --profile test run --rm tests) ----------
+  tests:
+    image: node:22-alpine
+    profiles: ["test"]
+    working_dir: /tests
+    volumes: [./tests:/tests]
+    environment: { BASE_URL: "http://frontend" }
+    command: ["node", "run.mjs"]
+    depends_on: [frontend]
+
+  # NEW: performance / load test (SRS PR-01, PR-02, PR-07): 300 simultaneous users, read-only
+  perf-tests:
+    image: node:22-alpine
+    profiles: ["test"]
+    working_dir: /tests
+    volumes: [./tests:/tests]
+    environment: { BASE_URL: "http://frontend", USERS: "300", DURATION: "60", RAMP: "15" }
+    command: ["node", "perf/load.mjs"]
+    depends_on: [frontend]
+
+  # NEW: unit tests - pure logic of each service, no database or network needed
+  unit-tests:
+    image: node:22-alpine
+    profiles: ["test"]
+    working_dir: /repo
+    volumes:
+      - ./quiz-service/lib.js:/repo/quiz-service/lib.js:ro
+      - ./quiz-service/package.json:/repo/quiz-service/package.json:ro
+      - ./assignment-service/lib.js:/repo/assignment-service/lib.js:ro
+      - ./assignment-service/package.json:/repo/assignment-service/package.json:ro
+      - ./attendance-service/lib.js:/repo/attendance-service/lib.js:ro
+      - ./attendance-service/package.json:/repo/attendance-service/package.json:ro
+      - ./course-service/lib.js:/repo/course-service/lib.js:ro
+      - ./course-service/package.json:/repo/course-service/package.json:ro
+      - ./frontend/src/lib.js:/repo/frontend/src/lib.js:ro
+      - ./frontend/package.json:/repo/frontend/package.json:ro
+      - ./tests:/repo/tests
+    command: ["node", "tests/unit/run-unit.mjs"]
+
+volumes:
+  auth-db-data:
+  course-db-data:
+  assignment-db-data:
+  notification-db-data:
+  quiz-db-data:
+  audit-db-data:
+  attendance-db-data:
+  message-db-data:
+  forum-db-data:
+  uploads:
+  course-files:
